@@ -4,15 +4,19 @@ import com.balugaq.bim.BIMLoader;
 import com.balugaq.netex.api.algorithm.ID;
 import com.balugaq.netex.api.data.ItemFlowRecord;
 import com.balugaq.netex.api.enums.MinecraftVersion;
+import com.balugaq.netex.api.enums.PinyinLoadStage;
 import com.balugaq.netex.api.keybind.Keybinds;
 import com.balugaq.netex.core.guide.GridNewStyleCustomAmountGuideOption;
 import com.balugaq.netex.utils.Debug;
+import com.balugaq.netex.utils.PlatformUtil;
+import com.balugaq.netex.utils.Scheduling;
+import com.tcoded.folialib.wrapper.task.WrappedTask;
 import com.xzavier0722.mc.plugin.slimefun4.storage.controller.SlimefunBlockData;
 import com.xzavier0722.mc.plugin.slimefun4.storage.util.StorageCacheUtils;
+import com.ytdd9527.networksexpansion.api.storage.CellStorageDatabase;
 import com.ytdd9527.networksexpansion.core.managers.ConfigManager;
 import com.ytdd9527.networksexpansion.core.services.LocalizationService;
-import com.ytdd9527.networksexpansion.implementation.machines.cellnet.drive.CellDrive;
-import com.ytdd9527.networksexpansion.implementation.machines.cellnet.storage.CellStorageDatabase;
+import com.ytdd9527.networksexpansion.implementation.machines.drive.CellDrive;
 import com.ytdd9527.networksexpansion.setup.SetupUtil;
 import com.ytdd9527.networksexpansion.utils.databases.DataSource;
 import com.ytdd9527.networksexpansion.utils.databases.DataStorage;
@@ -34,12 +38,12 @@ import lombok.Getter;
 import net.byteflux.libby.BukkitLibraryManager;
 import net.byteflux.libby.Library;
 import net.byteflux.libby.LibraryManager;
-import org.bukkit.Bukkit;
+import org.bstats.bukkit.Metrics;
+import org.bstats.charts.AdvancedPie;
 import org.bukkit.Location;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.scheduler.BukkitRunnable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.yaml.snakeyaml.error.YAMLException;
@@ -64,10 +68,10 @@ public class Networks extends JavaPlugin implements SlimefunAddon {
     private static QueryQueue queryQueue;
 
     @Getter
-    private static BukkitRunnable autoSaveThread;
+    private static WrappedTask autoSaveThread;
 
     @Getter
-    private static BukkitRunnable aeAutoSaveThread;
+    private static WrappedTask aeAutoSaveThread;
 
     @Getter
     private static CellStorageDatabase cellStorageDatabase;
@@ -82,6 +86,9 @@ public class Networks extends JavaPlugin implements SlimefunAddon {
     private LocalizationService localizationService;
     private BIMLoader bimLoader;
     private long slimefunTickCount;
+
+    @Getter
+    private PinyinLoadStage pinyinLoadStage = PinyinLoadStage.NOT_INITIALIZED;
 
     public Networks() {
         this.username = "thecavern";
@@ -125,11 +132,11 @@ public class Networks extends JavaPlugin implements SlimefunAddon {
     @Override
     public void onEnable() {
         instance = this;
-
-        loadLibraries();
+        Scheduling.initialize(this);
 
         getLogger().info("Loading language");
         this.configManager = new ConfigManager();
+        loadLibraries();
         this.localizationService = new LocalizationService(this);
         String language = configManager.getLanguage();
         try {
@@ -170,25 +177,13 @@ public class Networks extends JavaPlugin implements SlimefunAddon {
         queryQueue.startThread();
 
         getLogger().info(getLocalizationService().getString("messages.startup.creating-auto-save-thread"));
-        autoSaveThread = new BukkitRunnable() {
-            @Override
-            public void run() {
-                DataStorage.saveAmountChange();
-            }
-        };
         int seconds = getConfig().getInt("drawer-auto-save-period");
         seconds = seconds <= 0 ? 300 : seconds;
         long period = 20L * seconds;
-        autoSaveThread.runTaskTimerAsynchronously(this, 2 * period, period);
+        autoSaveThread = Scheduling.runTimerAsync(DataStorage::saveAmountChange, 2 * period, period);
 
         // 元件驱动器元件数据自动保存
-        aeAutoSaveThread = new BukkitRunnable() {
-            @Override
-            public void run() {
-                CellDrive.saveAllDriveCells();
-            }
-        };
-        aeAutoSaveThread.runTaskTimerAsynchronously(this, 2 * period, period);
+        aeAutoSaveThread = Scheduling.runTimerAsync(CellDrive::saveAllDriveCells, 2 * period, period);
 
         getLogger().info(getLocalizationService().getString("messages.startup.initializing-cell-database"));
         try {
@@ -213,48 +208,37 @@ public class Networks extends JavaPlugin implements SlimefunAddon {
 
         //setupMetrics();
 
-        Bukkit.getScheduler()
-            .runTaskTimer(
-                this,
-                () -> slimefunTickCount++,
-                1,
-                Slimefun.getTickerTask().getTickRate());
+        Scheduling.runTimer(() -> slimefunTickCount++, 1, Slimefun.getTickerTask().getTickRate());
 
         // Fix dupe bug where player breaks the network controller data without player interaction
-        Bukkit.getScheduler()
-            .runTaskTimer(
-                this,
-                () -> {
-                    Set<Location> wrongs = new HashSet<>();
-                    Set<Location> controllers = new HashSet<>(
-                        NetworkController.getNetworks().keySet());
-                    for (Location controller : controllers) {
-                        SlimefunBlockData data = StorageCacheUtils.getBlock(controller);
-                        if (data == null
-                            || !NetworksSlimefunItemStacks.NETWORK_CONTROLLER
-                            .getItemId()
-                            .equals(data.getSfId())) {
-                            wrongs.add(controller);
-                        }
-                    }
+        Scheduling.runTimer(() -> {
+            Set<Location> wrongs = new HashSet<>();
+            Set<Location> controllers = new HashSet<>(
+                NetworkController.getNetworks().keySet());
+            for (Location controller : controllers) {
+                SlimefunBlockData data = StorageCacheUtils.getBlock(controller);
+                if (data == null
+                    || !NetworksSlimefunItemStacks.NETWORK_CONTROLLER
+                    .getItemId()
+                    .equals(data.getSfId())) {
+                    wrongs.add(controller);
+                }
+            }
 
-                    for (Location wrong : wrongs) {
-                        NetworkUtils.clearNetwork(wrong);
-                    }
-                },
-                1,
-                Slimefun.getTickerTask().getTickRate());
+            for (Location wrong : wrongs) {
+                NetworkUtils.clearNetwork(wrong);
+            }
+        }, 1, Slimefun.getTickerTask().getTickRate());
 
-        Bukkit.getScheduler()
-            .runTaskTimer(
-                this,
-                () -> NetworkController.getRecords().values().forEach(ItemFlowRecord::gc),
-                1,
-                Slimefun.getTickerTask().getTickRate());
+        Scheduling.runTimer(
+            () -> NetworkController.getRecords().values().forEach(ItemFlowRecord::gc),
+            1,
+            Slimefun.getTickerTask().getTickRate());
 
+        PlatformUtil.initialize();
         AdminDebuggable.load();
         SlimefunGuideSettings.addOption(GridNewStyleCustomAmountGuideOption.instance());
-        Bukkit.getScheduler().runTaskLaterAsynchronously(this, Keybinds::distinctAll, 1L);
+        Scheduling.runLaterAsync(Keybinds::distinctAll, 1L);
         ID.fetchId();
         Keybinds.fetchScripts();
         getLogger().info(getLocalizationService().getString("messages.startup.enabled-successfully"));
@@ -271,12 +255,8 @@ public class Networks extends JavaPlugin implements SlimefunAddon {
             Debug.trace(e);
         }
 
-        if (autoSaveThread != null) {
-            autoSaveThread.cancel();
-        }
-        if (aeAutoSaveThread != null) {
-            aeAutoSaveThread.cancel();
-        }
+        Scheduling.cancel(autoSaveThread);
+        Scheduling.cancel(aeAutoSaveThread);
         DataStorage.saveAmountChange();
         CellDrive.saveAllDriveCells();
         if (cellStorageDatabase != null) {
@@ -362,41 +342,52 @@ public class Networks extends JavaPlugin implements SlimefunAddon {
     private void loadLibraries() {
         LibraryManager libraryManager = new BukkitLibraryManager(this);
         libraryManager.addMavenCentral();
+        // Cavern Note: Does not seem to be needed
+        //libraryManager.addRepository("https://repository.fit2cloud.com/repository/fit2cloud-public/");
 
-        getLogger().info("正在加载 Pinyin");
-        Library pinyin = Library.builder()
-            .groupId("com{}github{}houbb")
-            .artifactId("pinyin")
-            .version("0.4.0")
-            .build();
-        libraryManager.loadLibrary(pinyin);
+        try {
+            if (configManager.isPinyinSearchEnabled()) {
+                getLogger().info("Loading Pinyin");
+                Library pinyin = Library.builder()
+                    .groupId("com{}github{}houbb")
+                    .artifactId("pinyin")
+                    .version("0.4.0")
+                    .build();
+                libraryManager.loadLibrary(pinyin);
 
-        getLogger().info("正在加载 opencc4j");
-        Library opencc4j = Library.builder()
-            .groupId("com{}github{}houbb")
-            .artifactId("opencc4j")
-            .version("1.14.0")
-            .build();
-        libraryManager.loadLibrary(opencc4j);
+                getLogger().info("Loading opencc4j");
+                Library opencc4j = Library.builder()
+                    .groupId("com{}github{}houbb")
+                    .artifactId("opencc4j")
+                    .version("1.14.0")
+                    .build();
+                libraryManager.loadLibrary(opencc4j);
 
-        getLogger().info("正在加载 heaven");
-        Library heaven = Library.builder()
-            .groupId("com{}github{}houbb")
-            .artifactId("heaven")
-            .version("0.13.0")
-            .build();
-        libraryManager.loadLibrary(heaven);
+                getLogger().info("Loading heaven");
+                Library heaven = Library.builder()
+                    .groupId("com{}github{}houbb")
+                    .artifactId("heaven")
+                    .version("0.13.0")
+                    .build();
+                libraryManager.loadLibrary(heaven);
 
-        getLogger().info("正在加载 nlp-common");
-        Library nlp = Library.builder()
-            .groupId("com{}github{}houbb")
-            .artifactId("nlp-common")
-            .version("0.0.5")
-            .build();
-        libraryManager.loadLibrary(nlp);
+                getLogger().info("Loading nlp-common");
+                Library nlp = Library.builder()
+                    .groupId("com{}github{}houbb")
+                    .artifactId("nlp-common")
+                    .version("0.0.5")
+                    .build();
+                libraryManager.loadLibrary(nlp);
+            }
+            pinyinLoadStage = PinyinLoadStage.LOADED;
+        } catch (RuntimeException e) {
+            pinyinLoadStage = PinyinLoadStage.FAILED;
+            getLogger().warning("Unable to load the Pinyin library; Pinyin-related features will be disabled!");
+            Debug.trace(e);
+        }
     }
 
-    public MinecraftVersion getMCVersion() {
+    public MinecraftVersion getMinecraftVersion() {
         return minecraftVersion;
     }
 

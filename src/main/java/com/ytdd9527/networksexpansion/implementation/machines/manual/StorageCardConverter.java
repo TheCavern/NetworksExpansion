@@ -9,8 +9,6 @@ import io.github.sefiraat.networks.network.NodeType;
 import io.github.sefiraat.networks.network.stackcaches.QuantumCache;
 import io.github.sefiraat.networks.slimefun.network.NetworkObject;
 import io.github.sefiraat.networks.utils.Keys;
-import io.github.sefiraat.networks.utils.datatypes.DataTypeMethods;
-import io.github.sefiraat.networks.utils.datatypes.PersistentQuantumStorageType;
 import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
@@ -67,7 +65,7 @@ public class StorageCardConverter extends NetworkObject {
                 for (int slot : BACKGROUND_SLOTS) {
                     addItem(slot, Icon.GRAY_BACKGROUND, ChestMenuUtils.getEmptyClickHandler());
                 }
-                addItem(CONVERT_SLOT, Icon.STORAGE_CONVERT_BUTTON);
+                addItem(CONVERT_SLOT, Icon.STORAGE_CONVERT_BUTTON, ChestMenuUtils.getEmptyClickHandler());
             }
 
             @Override

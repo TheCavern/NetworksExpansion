@@ -1,12 +1,12 @@
 package io.github.sefiraat.networks.slimefun.network;
 
 import com.balugaq.netex.api.enums.FeedbackType;
+import com.balugaq.netex.utils.Scheduling;
 import com.xzavier0722.mc.plugin.slimefun4.storage.controller.SlimefunBlockData;
 import com.xzavier0722.mc.plugin.slimefun4.storage.util.StorageCacheUtils;
 import com.ytdd9527.networksexpansion.utils.itemstacks.ItemStackUtil;
 import dev.sefiraat.sefilib.misc.ParticleUtils;
 import io.github.sefiraat.networks.NetworkStorage;
-import io.github.sefiraat.networks.Networks;
 import io.github.sefiraat.networks.managers.SupportedPluginManager;
 import io.github.sefiraat.networks.network.NodeDefinition;
 import io.github.sefiraat.networks.network.NodeType;
@@ -83,7 +83,7 @@ public class NetworkVacuum extends NetworkObject {
                     addToRegistry(block);
                     ItemStackUtil.refreshOutdatedSkulls(blockMenu, INPUT_SLOTS);
                     tryAddItem(blockMenu);
-                    Bukkit.getScheduler().runTask(Networks.getInstance(), bukkitTask -> findItem(blockMenu));
+                    Scheduling.runAt(block.getLocation(), () -> findItem(blockMenu));
                 }
             }
 
@@ -176,7 +176,7 @@ public class NetworkVacuum extends NetworkObject {
             if (itemStack == null || itemStack.getType() == Material.AIR) {
                 continue;
             }
-            definition.getNode().getRoot().addItemStack0(blockMenu.getLocation(), itemStack);
+            definition.getNode().getRoot().addItemStack(blockMenu.getLocation(), itemStack);
         }
         sendFeedback(blockMenu.getLocation(), FeedbackType.WORKING);
     }

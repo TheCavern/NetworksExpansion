@@ -1,12 +1,12 @@
 package io.github.sefiraat.networks.utils;
 
 import com.balugaq.netex.api.enums.MinecraftVersion;
+import com.balugaq.netex.utils.PlatformUtil;
 import com.ytdd9527.networksexpansion.utils.itemstacks.ItemStackUtil;
 import io.github.sefiraat.networks.Networks;
 import io.github.sefiraat.networks.network.stackcaches.ItemStackCache;
 import io.github.thebusybiscuit.slimefun4.implementation.Slimefun;
 import io.github.thebusybiscuit.slimefun4.libraries.dough.data.persistent.PersistentDataAPI;
-import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import lombok.experimental.UtilityClass;
 import net.kyori.adventure.text.Component;
@@ -45,20 +45,19 @@ import org.jetbrains.annotations.Nullable;
 import org.jspecify.annotations.NullMarked;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 
 @SuppressWarnings("deprecation")
 @UtilityClass
 @NullMarked
 public class StackUtils {
     private static final boolean FORCE_CHECK_LORE = Networks.getConfigManager().isForceCheckLore();
-    private static final MinecraftVersion MC_VERSION = Networks.getInstance().getMCVersion();
+    private static final MinecraftVersion MC_VERSION = Networks.getInstance().getMinecraftVersion();
     public static final boolean IS_1_20_5 = MC_VERSION.isAtLeast(MinecraftVersion.V1_20_5);
     public static final boolean IS_1_21 = MC_VERSION.isAtLeast(MinecraftVersion.V1_21);
+    public static final boolean IS_1_21_1 = MC_VERSION.isAtLeast(MinecraftVersion.V1_21_1);
     public static final boolean IS_1_21_3 = MC_VERSION.isAtLeast(MinecraftVersion.V1_21_3);
     public static final boolean IS_1_21_4 = MC_VERSION.isAtLeast(MinecraftVersion.V1_21_4);
 
@@ -83,6 +82,15 @@ public class StackUtils {
 
         ItemStack clone = itemStack.clone();
         clone.setAmount(amount);
+        return clone;
+    }
+
+    public static ItemStack asKey(@Nullable ItemStack itemStack) {
+        if (itemStack == null) return ItemStackUtil.AIR;
+        if (itemStack.getAmount() == 1) return itemStack;
+
+        ItemStack clone = itemStack.clone();
+        clone.setAmount(1);
         return clone;
     }
 
@@ -186,9 +194,9 @@ public class StackUtils {
         // Use DataComponent API
         if (IS_1_21_4) {
             return itemsMatchModern(ItemStackUtil.asCraftItemStack(cache.getItemStack()), ItemStackUtil.asCraftItemStack(itemStack), matchOption);
+        } else {
+            return legacyItemsMatch(cache, itemStack, matchOption);
         }
-
-        return legacyItemsMatch(cache, itemStack, matchOption);
     }
 
     private static boolean legacyItemsMatch(ItemStackCache cache, ItemStack itemStack, MatchOption matchOption) {
@@ -399,14 +407,12 @@ public class StackUtils {
             || itemStack.getType() == Material.CHEST_MINECART; // Fix Packed Dolly(possible) in FluffyMachines
     }
 
-    @SuppressWarnings("removal")
     public static boolean canQuickEscapeMetaVariant(ItemMeta metaOne, ItemMeta metaTwo) {
         return canQuickEscapeMetaVariant(metaOne, metaTwo, false);
     }
 
     @SuppressWarnings("removal")
     public static boolean canQuickEscapeMetaVariant(ItemMeta metaOne, ItemMeta metaTwo, boolean ignoreDurability) {
-
         // Damageable (first as everything can be damageable apparently)
         if (!ignoreDurability) {
             if (metaOne instanceof Damageable instanceOne && metaTwo instanceof Damageable instanceTwo) {
@@ -722,9 +728,12 @@ public class StackUtils {
                         }
                     }
                 }
-                // Shield
-                if (metaOne instanceof ShieldMeta instanceOne && metaTwo instanceof ShieldMeta instanceTwo) {
-                    return Objects.equals(instanceOne.getBaseColor(), instanceTwo.getBaseColor());
+
+                if (!PlatformUtil.isLeaves() || IS_1_21_1) { // Fix #477
+                    // Shield
+                    if (metaOne instanceof ShieldMeta instanceOne && metaTwo instanceof ShieldMeta instanceTwo) {
+                        return Objects.equals(instanceOne.getBaseColor(), instanceTwo.getBaseColor());
+                    }
                 }
             }
         }
@@ -763,8 +772,9 @@ public class StackUtils {
         return false;
     }
 
-    public static boolean isBlacklisted(ItemStack itemStack) {
-        return itemStack.getType() == Material.AIR
+    public static boolean isBlacklisted(@Nullable ItemStack itemStack) {
+        return itemStack == null
+            || itemStack.getType() == Material.AIR
             || itemStack.getType().getMaxDurability() < 0
             || Tag.SHULKER_BOXES.isTagged(itemStack.getType())
             || isBundle(itemStack.getType());

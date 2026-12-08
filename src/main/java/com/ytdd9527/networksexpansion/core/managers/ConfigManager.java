@@ -1,5 +1,6 @@
 package com.ytdd9527.networksexpansion.core.managers;
 
+import com.balugaq.netex.api.enums.PinyinLoadStage;
 import com.balugaq.netex.utils.Debug;
 import com.balugaq.netex.utils.Lang;
 import io.github.sefiraat.networks.Networks;
@@ -185,6 +186,19 @@ public class ConfigManager {
 
     public boolean isFastInteractQuantum() {
         return Networks.getInstance().getConfig().getBoolean("fast-interact-quantum", false);
+    }
+
+    /**
+     * 拼音搜索开关。关闭后物品搜索仅匹配原文名，跳过 pinyin 库的拼音/首字母转换。
+     * 所有 {@code PinyinHelper.toPinyin} 调用点都必须先经此检测。
+     */
+    public boolean isPinyinSearchEnabled() {
+        if (Networks.getInstance().getPinyinLoadStage() == PinyinLoadStage.NOT_INITIALIZED
+            || Networks.getInstance().getPinyinLoadStage() == PinyinLoadStage.LOADED) {
+            return getBoolean("enable-pinyin-search", true);
+        } else {
+            return false;
+        }
     }
 
     public int getCellnetMaxItemTypes() {
