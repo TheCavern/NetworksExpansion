@@ -68,6 +68,7 @@ dependencies {
     implementation("dev.sefiraat:SefiLib:0.3.0")
     implementation("net.byteflux:libby-bukkit:1.3.2")
     implementation("com.github.balugaq:BigInteractionMenu:8991544824")
+    implementation("com.tcoded:FoliaLib:0.5.1")
 
     compileOnly("com.google.code.findbugs:annotations:3.0.1u2") {
         exclude("net.jcip", "jcip-annotations")
