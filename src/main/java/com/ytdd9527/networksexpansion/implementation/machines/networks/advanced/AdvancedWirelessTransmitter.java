@@ -5,7 +5,7 @@ import com.balugaq.netex.api.enums.FeedbackType;
 import com.balugaq.netex.api.interfaces.SoftCellBannable;
 import com.balugaq.netex.utils.Lang;
 import com.xzavier0722.mc.plugin.slimefun4.storage.util.StorageCacheUtils;
-import com.ytdd9527.networksexpansion.core.items.machines.AdvancedDirectional;
+import com.ytdd9527.networksexpansion.core.machines.AdvancedDirectional;
 import io.github.sefiraat.networks.NetworkStorage;
 import io.github.sefiraat.networks.network.NetworkRoot;
 import io.github.sefiraat.networks.network.NodeDefinition;
@@ -147,7 +147,8 @@ public class AdvancedWirelessTransmitter extends AdvancedDirectional implements 
                                 BlockMenu menu = StorageCacheUtils.getMenu(location);
                                 if (menu != null) menu.open(player);
                             } catch (NumberFormatException e) {
-                                player.sendMessage(e.getMessage());
+                                player.sendMessage(String.format(
+                                    Lang.getString("messages.guide.invalid-amount-input"), getMaxLimit()));
                             }
                         });
                         return false;
@@ -227,10 +228,10 @@ public class AdvancedWirelessTransmitter extends AdvancedDirectional implements 
             return;
         }
         for (ItemStack template : templates) {
-            ItemStack itemStack = src.getItemStack0(location, new ItemRequest(template, getLimitQuantity(location)));
+            ItemStack itemStack = src.getItemStack(location, new ItemRequest(template, getLimitQuantity(location)));
             if (itemStack != null && itemStack.getAmount() > 0) {
-                tgt.addItemStack0(target, itemStack);
-                src.addItemStack0(location, itemStack);
+                tgt.addItemStack(target, itemStack);
+                src.addItemStack(location, itemStack);
             }
         }
         sendFeedback(location, FeedbackType.WORKING);

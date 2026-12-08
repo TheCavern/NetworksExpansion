@@ -1,9 +1,7 @@
 package com.balugaq.netex.utils;
 
-import io.github.sefiraat.networks.Networks;
 import io.github.sefiraat.networks.utils.StackUtils;
 import lombok.experimental.UtilityClass;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -11,8 +9,6 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
-
-import java.util.HashMap;
 
 @NullMarked
 @SuppressWarnings("DuplicatedCode")
@@ -107,7 +103,7 @@ public class InventoryUtil {
         if (stack == null) return;
         InventoryUtil.addItem(player, stack);
         if (stack.getAmount() > 0) {
-            Bukkit.getScheduler().runTask(Networks.getInstance(), () -> {
+            Scheduling.runTask(() -> {
                 player.getWorld().dropItem(player.getLocation(), stack);
             });
         }

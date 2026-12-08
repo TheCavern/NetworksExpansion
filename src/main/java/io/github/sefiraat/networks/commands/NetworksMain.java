@@ -9,9 +9,9 @@ import com.balugaq.netex.utils.Lang;
 import com.balugaq.netex.utils.MapUtil;
 import com.xzavier0722.mc.plugin.slimefun4.storage.controller.SlimefunBlockData;
 import com.xzavier0722.mc.plugin.slimefun4.storage.util.StorageCacheUtils;
-import com.ytdd9527.networksexpansion.core.items.unusable.Blueprint;
-import com.ytdd9527.networksexpansion.implementation.machines.cellnet.collect.CollectService;
-import com.ytdd9527.networksexpansion.implementation.machines.cellnet.converter.CellQuantumConverter;
+import com.ytdd9527.networksexpansion.core.items.Blueprint;
+import com.ytdd9527.networksexpansion.core.services.CollectService;
+import com.ytdd9527.networksexpansion.implementation.machines.converter.CellQuantumConverter;
 import com.ytdd9527.networksexpansion.implementation.machines.unit.NetworksDrawer;
 import io.github.sefiraat.networks.network.NetworkRoot;
 import io.github.sefiraat.networks.network.stackcaches.BlueprintInstance;
@@ -180,7 +180,7 @@ public class NetworksMain implements TabExecutor {
         }
 
         clone.setAmount(amount);
-        data.depositItemStack0(player.getLocation(), clone, false);
+        data.depositItemStack(player.getLocation(), clone, false);
         NetworksDrawer.setStorageData(targetLocation, data);
         player.sendMessage(Lang.getString("messages.commands.updated-drawer"));
     }
@@ -224,7 +224,7 @@ public class NetworksMain implements TabExecutor {
         }
 
         clone.setAmount(1);
-        data.requestItem0(player.getLocation(), new ItemRequest(clone, amount));
+        data.requestItem(player.getLocation(), new ItemRequest(clone, amount));
         NetworksDrawer.setStorageData(targetLocation, data);
         player.sendMessage(Lang.getString("messages.commands.updated-drawer"));
     }
@@ -494,7 +494,6 @@ public class NetworksMain implements TabExecutor {
                             return true;
                         }
                         player.sendMessage(getErrorMessage(ErrorType.INVALID_REQUIRED_ARGUMENT, "amount"));
-                        player.sendMessage(e.getMessage());
                     }
 
                     return true;
@@ -529,6 +528,11 @@ public class NetworksMain implements TabExecutor {
                         return true;
                     }
 
+                    if ("full".equals(args[1])) {
+                        setQuantum(player, NetworkQuantumStorage.MAX_AMOUNT);
+                        return true;
+                    }
+
                     try {
                         long amount = Calculator.calculate(args[1]).longValue();
                         if (amount < 0 || amount > NetworkQuantumStorage.MAX_AMOUNT) {
@@ -536,12 +540,7 @@ public class NetworksMain implements TabExecutor {
                         }
                         setQuantum(player, amount);
                     } catch (NumberFormatException e) {
-                        if ("full".equals(args[1])) {
-                            setQuantum(player, NetworkQuantumStorage.MAX_AMOUNT);
-                            return true;
-                        }
                         player.sendMessage(getErrorMessage(ErrorType.INVALID_REQUIRED_ARGUMENT, "amount"));
-                        player.sendMessage(e.getMessage());
                     }
 
                     return true;
@@ -572,7 +571,6 @@ public class NetworksMain implements TabExecutor {
                         addStorageItem(player, amount);
                     } catch (NumberFormatException e) {
                         player.sendMessage(getErrorMessage(ErrorType.INVALID_REQUIRED_ARGUMENT, "amount"));
-                        player.sendMessage(e.getMessage());
                     }
 
                     return true;
@@ -595,7 +593,6 @@ public class NetworksMain implements TabExecutor {
                         reduceStorageItem(player, amount);
                     } catch (NumberFormatException e) {
                         player.sendMessage(getErrorMessage(ErrorType.INVALID_REQUIRED_ARGUMENT, "amount"));
-                        player.sendMessage(e.getMessage());
                     }
 
                     return true;
@@ -618,7 +615,6 @@ public class NetworksMain implements TabExecutor {
                         setContainerId(player, containerId);
                     } catch (NumberFormatException e) {
                         player.sendMessage(getErrorMessage(ErrorType.INVALID_REQUIRED_ARGUMENT, "containerId"));
-                        player.sendMessage(e.getMessage());
                     }
 
                     return true;
@@ -652,7 +648,6 @@ public class NetworksMain implements TabExecutor {
                         getStorageItem(player, slot);
                     } catch (NumberFormatException e) {
                         player.sendMessage(getErrorMessage(ErrorType.INVALID_REQUIRED_ARGUMENT, "slot"));
-                        player.sendMessage(e.getMessage());
                     }
 
                     return true;

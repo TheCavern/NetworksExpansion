@@ -1,10 +1,10 @@
 package io.github.sefiraat.networks.managers;
 
 import com.balugaq.netex.integrations.logitech.LogitechIntegration;
+import com.balugaq.netex.utils.Scheduling;
 import com.bgsoftware.wildstacker.api.WildStackerAPI;
 import com.google.common.base.Preconditions;
 import dev.rosewood.rosestacker.api.RoseStackerAPI;
-import io.github.sefiraat.networks.Networks;
 import lombok.Getter;
 import lombok.Setter;
 import org.bukkit.Bukkit;
@@ -19,12 +19,14 @@ public class SupportedPluginManager {
     private @Nullable @Getter LogitechIntegration logitechIntegration = null;
 
     private final @Getter boolean infinityExpansion;
+    private final @Getter boolean tsingshanTechnology;
     private final @Getter boolean fluffyMachines;
     private final @Getter boolean netheopoiesis;
     private final @Getter boolean slimeHud;
     private final @Getter boolean roseStacker;
     private final @Getter boolean wildStacker;
     private final @Getter boolean guguSlimefunLib;
+    private final @Getter boolean simpleStorage;
     private @Getter RoseStackerAPI roseStackerAPI;
     private final @Getter boolean finalTECH;
     @Setter
@@ -41,6 +43,9 @@ public class SupportedPluginManager {
         Preconditions.checkArgument(instance == null, "Cannot instantiate class");
         instance = this;
         this.infinityExpansion = Bukkit.getPluginManager().isPluginEnabled("InfinityExpansion");
+        this.tsingshanTechnology =
+            Bukkit.getPluginManager().isPluginEnabled("TsingshanTechnology-Fixed")
+                || Bukkit.getPluginManager().isPluginEnabled("TsingshanTechnology");
         this.fluffyMachines = Bukkit.getPluginManager().isPluginEnabled("FluffyMachines");
         this.netheopoiesis = Bukkit.getPluginManager().isPluginEnabled("Netheopoiesis");
         this.slimeHud = Bukkit.getPluginManager().isPluginEnabled("SlimeHUD") || Bukkit.getPluginManager().isPluginEnabled("SlimeHUDPlus");
@@ -52,12 +57,10 @@ public class SupportedPluginManager {
 
         this.wildStacker = Bukkit.getPluginManager().isPluginEnabled("WildStacker");
         this.guguSlimefunLib = Bukkit.getPluginManager().isPluginEnabled("GuguSlimefunLib");
+        this.simpleStorage = Bukkit.getPluginManager().isPluginEnabled("SimpleStorage");
         this.finalTECH = Bukkit.getPluginManager().isPluginEnabled("FinalTECH") || Bukkit.getPluginManager().isPluginEnabled("FinalTECH-Changed");
 
-        Networks.getInstance()
-            .getServer()
-            .getScheduler()
-            .runTaskLater(Networks.getInstance(), this::firstTickRegistrations, 1);
+        Scheduling.runLater(this::firstTickRegistrations, 1);
     }
 
     public static int getStackAmount(@NotNull Item item) {

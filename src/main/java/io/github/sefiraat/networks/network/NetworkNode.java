@@ -1,8 +1,8 @@
 package io.github.sefiraat.networks.network;
 
+import com.balugaq.netex.utils.Scheduling;
 import com.xzavier0722.mc.plugin.slimefun4.storage.util.StorageCacheUtils;
 import io.github.sefiraat.networks.NetworkStorage;
-import io.github.sefiraat.networks.Networks;
 import io.github.sefiraat.networks.slimefun.network.NetworkController;
 import io.github.sefiraat.networks.slimefun.network.NetworkPowerNode;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
@@ -11,7 +11,6 @@ import lombok.Getter;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.BlockFace;
-import org.bukkit.scheduler.BukkitRunnable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -136,16 +135,12 @@ public class NetworkNode {
         SlimefunItem sfItem = StorageCacheUtils.getSfItem(location);
         if (sfItem != null) {
             Slimefun.getDatabaseManager().getBlockDataController().removeBlock(location);
-            BukkitRunnable runnable = new BukkitRunnable() {
-                @Override
-                public void run() {
-                    // fix #99
-                    NetworkController.wipeNetwork(location);
-                    location.getWorld().dropItemNaturally(location, sfItem.getItem());
-                    location.getBlock().setType(Material.AIR);
-                }
-            };
-            runnable.runTask(Networks.getInstance());
+            Scheduling.runAt(location, () -> {
+                // fix #99
+                NetworkController.wipeNetwork(location);
+                location.getWorld().dropItemNaturally(location, sfItem.getItem());
+                location.getBlock().setType(Material.AIR);
+            });
             NetworkController.wipeNetwork(location);
         }
     }

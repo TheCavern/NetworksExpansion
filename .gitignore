@@ -140,4 +140,9 @@ gradle.properties
 
 ./bin
 .workbuddy/
+
+# AI development frameworks (local-only generated assets)
+.codegraph/
+.codebuddy/
+.trellis/
 /.translation-tools/

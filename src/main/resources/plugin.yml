@@ -7,7 +7,8 @@ description: No idea yet
 main: io.github.sefiraat.networks.Networks
 website: https://github.com/ytdd9527/NetworksExpansion
 version: ${version}
-api-version: 1.20
+api-version: "1.20"
+folia-supported: true
 depend:
   - Slimefun
 softdepend:
@@ -23,6 +24,7 @@ softdepend:
   - GuguSlimefunLib
   - FinalTECH
   - FinalTECH-Changed
+  - SimpleStorage
 #  - JustEnoughGuide # Don't add this line, see https://github.com/balugaq/JustEnoughGuide/blob/master/src/main/java/com/balugaq/jeg/implementation/ThirdPartyWarnings.java
 commands:
   networks:

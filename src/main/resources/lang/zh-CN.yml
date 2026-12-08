@@ -14,7 +14,7 @@ messages:
       display-name-value: "&b量子存储HUD显示方式: &4数值显示"
       click-tip-to-percent: "&7⇨ &e点击使用量子存储HUD显示方式为 百分比显示"
       click-tip-to-value: "&7⇨ &e点击使用量子存储HUD显示方式为 数值显示"
-    invalid-amount-input: "&e请输入 1 ~ %s 之间的正整数"
+    invalid-amount-input: "&c请输入 1 ~ %s 之间的正整数"
     amount-input-prompt: "&e输入取出数量"
     quantity-input-prompt: "&e输入数量"
   keybind:
@@ -287,6 +287,12 @@ messages:
         - "<click_info>Shift+右键点击: <passive>设置合成机的名字"
         - "<click_info>手持物品Shift+右键点击: <passive>设置存储在此管理器中显示的图标"
     viewer:
+      current-sort-mode: "&7当前排序: "
+      sort_modes:
+        insertion_order: "按记录顺序"
+        name: "按物品名称"
+        increase_amount: "按增加数量 (增加在前)"
+        decrease_amount: "按减少数量 (减少在前)"
       location: "&7%s:%s:%s"
       when: "&7时间: %s"
       change: "%s"
@@ -334,12 +340,19 @@ messages:
       config_saved: "&a加载成功"
       pasted_config: "&a设置成功!"
     grid:
+      took_item_success: "<success>取出成功"
       filter_set: "<success>已启用过滤器"
       sort_orders:
         alphabetical: "按字母顺序排序"
         number: "按物品数量排序"
         number_reverse: "按物品数量倒序排序"
         addon: "按物品所属附属字母顺序排序"
+        material: "按物品材质排序"
+      sort_display:
+        primary: "<passive>主排序: <gold>{0}"
+        secondary: "<passive>次排序: <gold>{0}"
+        secondary_none: "<passive>次排序: &7无"
+        single: "&7{0}"
     quantum_storage:
       changed_custom_max_amount: "<passive>[<gold>网络拓展<passive>] <success>已更改容量: %s"
     remote:
@@ -373,6 +386,8 @@ messages:
     item_mover:
       deposit_success: "已存储 %sx%s 至物品转移棒"
       withdraw_success: "已输出 %sx%s 至存储"
+    item_frame_paste_stick:
+      success: "<success>已为 %s 个展示框贴上物品"
     manager:
       top_storage_off: "<warning>已取消置顶存储"
       top_storage_on: "<success>已置顶存储"
@@ -423,6 +438,9 @@ messages:
       empty_mover: "&c没有可用的物品."
       full_storage: "&c存储已满"
       suggest_use_drawers: "&c你需要在抽屉界面中使用此物品"
+    item_frame_paste_stick:
+      no_quantum_storage: "<error>附近 5x5x5 范围内没有量子存储"
+      nothing_pasted: "<warning>没有可贴物品的展示框（只会处理恰好贴了 1 个展示框的量子存储）"
     encoder:
       not_enough_power: "<warning>网络中的电力不足，无法完成该任务"
       invalid_blueprint: "<warning>你需要提供一个正确的空白的蓝图"
@@ -831,13 +849,25 @@ messages:
     converter:
       item_count: "<passive>数量 <aqua>{0}"
       transfer_hint: "<click_info>点击转移"
-      output_full: "<passive>输出槽已满，取走后再转"
+      output_full: "<error>输出槽已满，无法转移"
       no_matching_storage: "<passive>该元件容量没有对应量子储存等级"
-      no_quantum_storage: "<passive>请先放入同级量子储存"
-      tier_mismatch: "<passive>量子储存等级与元件不符"
       units_full: "<error>元件种类已满，先清理一部分"
-      whitelist_rejected: "<error>该物品不在白名单中"
+      whitelist_rejected: "<error>该物品不在该元件的白名单中"
       item_capacity_full: "<error>该物品已达单格容量上限"
+      upgrade_title: "<gold>元件升级"
+      upgrade_units: "<passive>种类单元 <aqua>{0}<passive>/{1}"
+      upgrade_ready: "<click_info>点击同档空量子储存或底部按钮升级元件"
+      upgrade_maxed: "<passive>种类单元已达上限"
+      upgrade_no_cell: "<passive>未放入元件"
+      upgrade_tier_mismatch: "<error>该量子存储不可用于升级该元件"
+      upgrade_no_shell: "<error>请先放入同级的空量子存储"
+      empty_storage_title: "<passive>空量子储存 · {0}"
+      empty_storage_hint: "<click_info>点击升级元件"
+      blacklisted: "<error>该物品不被允许转移"
+      single_storage_only: "<error>你只能一次转移一个量子存储"
+      invalid_storage: "<error>该量子存储无效"
+      transfer_success: "<success>成功转移"
+      no_shell_to_output: "<error>无法输出量子存储"
       info_title: "<passive>元件信息"
       cell_name: "<passive>元件 <aqua>{0}"
       item_types: "<passive>物品种类 <aqua>{0}"
@@ -1219,6 +1249,10 @@ icons:
     name: "<passive>量子储存 → 元件"
     lore:
       - "<click_info>点击切换模式"
+  cellnet-converter-upgrade:
+    name: "<gold>元件升级"
+    lore:
+      - "<passive>消耗 1 个同级空量子储存，种类单元 +1"
   cellnet-cell-toggle-on:
     name: "<success>● 白名单已启用"
     lore:
@@ -1486,6 +1520,10 @@ icons:
     name: "&7返回"
     lore:
       - "&7点击返回主界面"
+  item-flow-viewer-sort:
+    name: "<click_info>更改排序方式"
+    lore:
+      - "<click_info>点击切换排序方式"
   unknown-item:
     name: "&7未知物品"
     lore:
@@ -1876,8 +1914,8 @@ items:
     lore:
       - "<warning> 1) 声明 指代此处的所有声明。"
       - "<warning> 2) 网络(Networks) 是指一个粘液附属，而不是互联网、物联网等意义上的网络，或其他传统意义上的网络。"
-      - "<warning> 3) 网络拓展(NetworksExpansion) (下称\"网络拓展\"、\"此附属\"或\"此项目\") 是指一个粘液附属，由网络拓展开发组在网络的基础上，完全遵守 GPLv3 协议，进行适当增删修改，基于 Paper 1.20.1，汉化版 Slimefun 开发的，不完全兼容 Paper 1.20.5 及以上版本的粘液科技附属。"
-      - "<warning> 4) 网络拓展开发者们(下称\"网络拓展开发组\",\"网络拓展创作者们\") 是开发网络拓展的群体，并非由任何公司或组织所拥有。"
+      - "<warning> 3) 网络拓展(NetworksExpansion) (下称\"网络拓展\"、\"此附属\"或\"此项目\") 是指一个粘液附属，由网络拓展开发组在网络(Networks) 的基础上，完全遵守 GPLv3 协议，进行增删修改，基于 Paper 1.20.1，汉化版 Slimefun 开发的粘液科技附属。"
+      - "<warning> 4) 网络拓展开发者们 是开发网络拓展的群体，并非由任何公司或组织所拥有。"
   NTW_EXPANSION_ANNOUNCEMENT_02:
     name: "<color_random_string>网络拓展作品声明"
     lore:
@@ -1894,60 +1932,20 @@ items:
       - "<warning> 10) 当网络拓展开发者们不追究侵权人的侵权行为时，不代表网络拓展开发者们对侵权行为的认可。也不代表侵权人无需承担任何责任。"
       - "<warning> 请您务必遵守上述声明。"
   NTW_EXPANSION_ANNOUNCEMENT_03:
-    name: "<color_random_string>网络拓展作者声明"
-    lore:
-      - "<warning> 阅读此声明前，请务必先阅读网络拓展使用声明。"
-      - "<warning> 1) 网络拓展开发组成员都是中华人民共和国公民，都发自内心的认可中国特色社会主义理论，坚持中国共产党领导。"
-      - "<warning> 2) 网络拓展开发组成员反对资本主义、帝国主义、霸权主义、封建主义等腐朽落后的思想。"
-      - "<warning> 3) 网络拓展开发组成员自觉遵守宪法和法律，反对网络暴力。"
-      - "<warning> 4) 网络拓展开发组成员自觉遵守社区规范，做到不恶语相向，文明交流。"
-      - "<warning> 5) 如有辱骂攻击网络拓展开发组或网络拓展开发组成员等行为将依法处理，若发现“开盒”等网络暴力行为将报警处理。"
-      - "<warning> 6) 本声明仅代表网络拓展开发组的立场，不代表他人、任何游戏、组织、公司、国家、社会团体，并不代表任何游戏的玩家群体。"
-      - "<warning> 7) 本声明主观上没有偏袒任何一方的行为，仅针对事情本身，对事不对人。"
-      - "<passive> 此附属由 Sefiraat 编写而成，经 ybw0014 汉化，并由 yitoudaidai 与 tinalness 进行了增添删改及后续维护。"
-      - "<passive> 感谢逻辑工艺(LogiTech)的机器提供的作者头颅 hash。"
-      - "<passive> 感谢所有给予信任并安装网络拓展的服主。"
-      - "<passive> 此附属灵感来源于广大玩家。"
-      - "<passive> 尤其要感谢 Utoboy，TouRuya，haiman233，matl114 等玩家的意见提供。"
-      - "<passive> 感谢 Utoboy，TouRuya，haiman233，yitoudaidai，tinalness，matl114，lengshang 等测试员的测试。"
-  NTW_EXPANSION_ANNOUNCEMENT_04:
     name: "<color_random_string>网络拓展相关链接"
     lore:
       - "<warning> 阅读此声明前，请务必先阅读网络拓展作者声明。"
-      - "<passive> 以下是网络拓展的相关的链接: （请认准唯一链接）"
+      - "<passive> 以下是网络拓展的相关的链接:"
       - "<passive> 网络拓展构建站链接: <click_info>https://builds.guizhanss.com/ytdd9527/NetworksExpansion/master/builds"
       - "<passive> 网络拓展稳定版 GitHub 仓库: <click_info>https://github.com/ytdd9527/NetworksExpansion"
       - "<passive> 网络拓展稳定版 GitHub Issues 链接: <click_info>https://github.com/ytdd9527/NetworksExpansion/issues"
       - "<passive> 网络拓展稳定版 GitHub PR 链接: <click_info>https://github.com/ytdd9527/NetworksExpansion/pulls"
       - "<passive> 网络拓展开发版 Github 仓库: <click_info>https://github.com/balugaq/NetworksExpansion"
-      - "<warning> 网络拓展开发版不接受 GitHub Issues"
-      - "<warning> 网络拓展开发版不接受 GitHub PR"
-      - "<passive> 网络拓展作者 GitHub 页面: <click_info>https://github.com/ytdd9527"
-      - "<passive> 网络拓展作者 GitHub 页面: <click_info>https://github.com/balugaq"
-  NTW_EXPANSION_ANNOUNCEMENT_05:
-    name: "<color_random_string>网络拓展相关链接"
-    lore:
-      - "<warning> 阅读此声明前，请务必先阅读网络拓展相关答疑。"
-      - "<warning> 1) 网络拓展开发者们没有义务维护此附属，对于稳定版网络拓展突然出现的错误、漏洞、问题，请及时向此附属稳定版 GitHub 仓库提交 Issue。"
-      - "<passive> 2) 我们不能保证及时修复所有问题，但我们会尽力修复。"
-      - "<passive> 3) 与开发者们交流时，应当保持礼貌，不要恶意攻击或辱骂。这才是有效的解决您的问题的沟通方式。"
-      - "<warning> 4) 当您使用、游玩或修改网络拓展时，即默认您同意遵守这些声明。"
-      - "<passive> 5) 网络拓展开发者们保留随时修改、终止本声明的权利。"
-      - "<warning> 6) 当本声明更新后，您应自觉查阅是否有异议。通常来说，在版本更新后，网络拓展开发组默认您同意遵守这些声明。"
-      - "<passive> 7) 您应避免因使用网络拓展而使\"网络拓展\"或\"网络拓展开发组\"或\"网络拓展开发组成员\"卷入政治和公共事件。<warning>否则网络拓展开发组有权暂停或终止对网络拓展的维护。"
-      - "<passive> 8) 如若出现网络拓展开发者们发布的其他语言的此声明，请以中文版本为准。"
-      - "<passive> 9) 本声明的生效、履行、解释及纠纷解决，适用中华人民共和国大陆地区法律（不包括冲突法）"
-      - "<passive> 10) 本声明中存在的所有标题仅为阅读方便，本身并无任何实际涵义，不能作为本声明涵义解释的依据。"
-      - "<warning> 11) 本声明无论因何种原因部分无效，其余条款仍有效，对各方具有约束力。"
-      - "<warning> 12) 如因屏幕过小等原因，无法查看到完整的声明内容，请自行调整，网络拓展开发组对此不承担任何责任。"
-      - "<warning> 13) 如因屏幕过小等原因，无法查看到完整的物品名称或物品解释，请服主或玩家自行解决，网络拓展开发组对此不承担任何责任。"
-      - "<warning> 14) 网络拓展允许任何人以非盈利目的使用、复制、修改、合并、出版、发行、展览、分发此声明，但任何人不得将此声明用于商业目的。且禁止以网络拓展或网络拓展开发组名义进行任何宣传。"
-      - "<warning> 15) 此附属所有声明解释权归网络拓展开发者们所有。"
-  NTW_EXPANSION_ANNOUNCE_9:
+  NTW_EXPANSION_ANNOUNCEMENT_04:
     name: "<color_random_string>网络拓展版本信息"
     lore:
       - "<warning> 阅读此声明前，请务必先阅读网络拓展补充说明。"
-      - "<passive> 开发者（们）: ytdd9527, balugaq"
+      - "<passive> 主要开发者: ytdd9527, balugaq"
       - "<passive> 开发者 GitHub 页面: <click_info>https://github.com/ytdd9527"
       - "<passive> 开发者 GitHub 页面: <click_info>https://github.com/balugaq"
       - "<passive> 网络拓展稳定版下载地址: https://builds.guizhanss.com/ytdd9527/NetworksExpansion/master/builds"
@@ -1955,19 +1953,6 @@ items:
       - "<passive> 感谢为网络拓展开发贡献过自己的 Issue, PR, commit 的人!"
       - "<passive> 感谢为网络拓展开发提供建议的所有人!"
       - "<passive> 感谢为网络拓展开发提供建议的 Utoboy, TouRuya, haiman233, yitoudaidai, tinalness, matl114 等玩家!"
-  NTW_EXPANSION_ANNOUNCE_10:
-    name: "<color_random_string>网络拓展游玩体验声明"
-    lore:
-      - "<warning> 阅读此声明前，请务必先阅读网络拓展版本信息。"
-      - "<passive> 关于网络合成机丢蓝图，根据粘液开发者发表的公告:"
-      - "<passive> ——物品 PDC 数据过大时，物品无法被保存到粘液数据库中。需服主自行调整数据库表数据类型"
-      - "<passive> ——并在设置中启用 `bypass-item-length-check` 选项以跳过物品大小检查。"
-      - "<passive> 网络合成机的蓝图 PDC 通常十分巨大，这是为了兼容数年前的蓝图，确保玩家游玩体验。"
-      - "<passive> 此外，根据 matl114 的测试，原地升级机器也有可能导致物品丢失:"
-      - "<passive> 在此举出一个<warning>可能<passive>复现的例子: 放置A机器，在B槽放置C数量的D物品，挖掉并更换为E机器，在B槽放置C数量的D物品，"
-      - "<passive> 服务器重启后，E机器中的D物品消失。"
-      - "<passive> 以上原因与网络拓展并无太多关系，建议游玩时应保持理智，不要盲目对网络拓展进行言语攻击。"
-      - "<passive> 声明到此结束。"
 
   NTW_EXPANSION_WORKBENCH:
     name: "网络拓展工作台"
@@ -3911,6 +3896,14 @@ items:
       - "&6Shift + 右键以转移物品至指定的存储"
       - "&c不支持无尽存储"
 
+  NTW_EXPANSION_ITEM_FRAME_PASTE_STICK:
+    name: "&6展示框贴物品棒"
+    lore:
+      - "&6右键使用: 为玩家附近 5x5x5 内每个量子存储"
+      - "&6贴在存储上的展示框贴上存储中的物品"
+      - "&6只对恰好贴了 1 个展示框的存储生效"
+      - "&c展示框上已有物品时会跳过"
+
   NTW_EXPANSION_BLUEPRINT_DECODER:
     name: "&6网络蓝图解码器"
     lore:
@@ -4660,8 +4653,11 @@ items:
       - "<passive>在存储元件与量子储存之间转运物品"
       - ""
       - "<click_info>点击物品<passive> 转出为量子储存"
-      - "<click_info>切换模式<passive> 反向转回元件"
-      - "<success>转入同档空量子储存，元件可存种类 +1"
+      - "<passive>优先复用槽内存储；无可复用时取用 <aqua>1 个<passive> 空壳，产出同等级存储"
+      - "<aqua>无限元件<passive> 例外：无需空壳，直接产出最高级量子储存"
+      - "<click_info>切换模式<passive> 转回元件：有内容的量子储存不消耗，转空留空壳"
+      - "<passive>转入需本体数量为 <aqua>1<passive>，且通过元件白名单"
+      - "<success>点击同档空壳或底部按钮升级元件"
 
   NTW_EXPANSION_CELL:
     name: "存储元件 {0}"
